@@ -1,0 +1,118 @@
+create database poo;
+use poo;
+
+create table usuarios (
+    id_usuario int auto_increment primary key,
+    nombre varchar(100) not null,
+    cedula varchar(10) not null unique,
+    username varchar(50) not null unique,
+    contra varchar(100) not null,
+    rol enum('admin','analista') not null,
+    estado enum('activo','inactivo') not null default 'activo'
+);
+
+
+create table if not exists usuario_admin (
+    id_admin int auto_increment primary key,
+    id_usuario int not null,
+    nombre varchar(100) not null,
+    cedula varchar(20) not null unique,
+    rol enum('admin','analista','operador') not null,
+    estado enum('activo','inactivo') default 'activo',
+
+    foreign key (id_usuario)
+        references usuarios(id_usuario)
+        on delete cascade
+);
+
+insert into usuarios (nombre, cedula, username, contra, rol, estado)
+values
+('administrador', '0000000000', 'admin', '1234', 'admin', 'activo'),
+('analista uno', '1111111111', 'analista', '1234', 'analista', 'activo');
+
+#------
+
+CREATE TABLE IF NOT EXISTS solicitantes (
+    id_solicitante INT AUTO_INCREMENT PRIMARY KEY,
+    cedula VARCHAR(20) NOT NULL UNIQUE,
+    nombre VARCHAR(100) NOT NULL,
+    tipo_licencia VARCHAR(20) NOT NULL,          -- Ej: A, B, C, E, etc.
+    fecha_registro DATE NOT NULL,                -- Fecha cuando se registró el solicitante
+    fecha_solicitud DATE NOT NULL                -- Fecha en que solicitó la licencia
+);
+
+-- Tabla de Trámites (para registrar cada solicitud/proceso)
+CREATE TABLE IF NOT EXISTS tramites (
+    id_tramite INT AUTO_INCREMENT PRIMARY KEY,
+    id_solicitante INT NOT NULL,
+    tipo_tramite VARCHAR(50) NOT NULL DEFAULT 'Solicitud de Licencia',
+    fecha_inicio DATE NOT NULL,
+    estado ENUM('PENDIENTE', 'EN_PROCESO', 'APROBADO', 'RECHAZADO') DEFAULT 'PENDIENTE',
+    observaciones TEXT,
+    
+    FOREIGN KEY (id_solicitante) REFERENCES solicitantes(id_solicitante)
+    ON DELETE CASCADE
+);
+
+create table verificacion_requisitos (
+    id_verificacion int auto_increment primary key,
+    id_tramite int not null,
+    certificado_medico boolean not null,
+    pago boolean not null,
+    multas boolean not null,
+    observaciones text,
+    estado varchar(20) not null default 'pendiente',
+
+    foreign key (id_tramite) references tramites(id_tramite)
+    on delete cascade
+);
+
+alter table tramites
+modify estado enum(
+    'PENDIENTE',
+    'EN_PROCESO',
+    'EN_EXAMENES',
+    'APROBADO',
+    'REPROBADO',
+    'LICENCIA_EMITIDA'
+);
+
+
+create table examenes (
+    id_examen int auto_increment primary key,
+    id_tramite int not null,
+    nota_teorica decimal(5,2) not null,
+    nota_practica decimal(5,2) not null,
+    resultado enum('APROBADO', 'REPROBADO') not null,
+
+    foreign key (id_tramite) references tramites(id_tramite)
+    on delete cascade
+);
+
+
+select
+    t.id_tramite,
+    s.cedula,
+    s.nombre,
+    s.tipo_licencia,
+    s.fecha_solicitud,
+    t.estado
+from solicitantes s
+inner join tramites t
+on s.id_solicitante = t.id_solicitante;
+
+
+create table licencia (
+    id_licencia int auto_increment primary key,
+    id_tramite int not null,
+    numero_licencia varchar(30) not null,
+    fecha_emision date not null,
+    fecha_vencimiento date not null,
+
+    foreign key (id_tramite)
+        references tramites(id_tramite)
+        on delete cascade
+);
+
+
+
